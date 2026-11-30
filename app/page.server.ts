@@ -165,5 +165,27 @@ async function loadPagesFromCms() {
 
   //console.log("pages", JSON.stringify(pages, null, 2));
 
-  return { pages, settings };
+  return { pages: filterHiddenSections(pages), settings };
+}
+
+// Directus-Block-IDs, die nicht gerendert werden.
+// d8d06710…: Teaser "Berechne jetzt den Marktwert deiner Immobilie." → Link
+// /marktwertrechner/ ist 404. Entfernt auf Wunsch Renato, 2026-11-30.
+export const HIDDEN_SECTION_IDS = new Set([
+  "d8d06710-36cd-46d6-8a4b-ec36e813d677",
+]);
+
+export function filterHiddenSections<T extends { data?: any[] | null }>(
+  pages: T
+): T {
+  return {
+    ...pages,
+    data: pages.data?.map((page) => ({
+      ...page,
+      sections: page.sections?.filter(
+        (section: { item?: { id?: string } }) =>
+          !HIDDEN_SECTION_IDS.has(section.item?.id ?? "")
+      ),
+    })),
+  };
 }
