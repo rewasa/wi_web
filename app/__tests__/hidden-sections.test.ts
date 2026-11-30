@@ -1,38 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { filterHiddenSections, HIDDEN_SECTION_IDS } from "~/page.server";
+import { CTA_OFF_SECTION_IDS, removeCtaFromSections } from "~/page.server";
 
-const HIDDEN = "d8d06710-36cd-46d6-8a4b-ec36e813d677";
+const CTA = "d8d06710-36cd-46d6-8a4b-ec36e813d677";
 
-describe("filterHiddenSections", () => {
-  it("removes only the Marktwert section and keeps the rest in order", () => {
+describe("removeCtaFromSections", () => {
+  it("clears only the CTA text of the target section and keeps the section", () => {
     const input = {
       data: [
         {
           slug: "/angebote/expert-verkauf/",
           sections: [
-            { collection: "ContentFeature", item: { id: "keep-1" } },
-            { collection: "ContentFeature", item: { id: HIDDEN } },
-            { collection: "Hero", item: { id: "keep-2" } },
+            { collection: "ContentFeature", item: { id: "keep-1", text: "x" } },
+            {
+              collection: "ContentFeature",
+              item: { id: CTA, text: "Hier geht's", link: "/marktwertrechner/", teaser: "Berechne", contentList: [{ text: "Spare wertvolle Zeit" }] },
+            },
           ],
         },
       ],
     };
-    const out = filterHiddenSections(input);
-    expect(out.data[0].sections.map((s) => s.item.id)).toEqual([
-      "keep-1",
-      "keep-2",
-    ]);
-    // input is not mutated
-    expect(input.data[0].sections).toHaveLength(3);
+    const out = removeCtaFromSections(input);
+    const sections = out.data[0].sections;
+    expect(sections).toHaveLength(2);
+    expect(sections[0].item.text).toBe("x");
+    expect(sections[1].item.text).toBeUndefined();
+    expect(sections[1].item.contentList).toEqual([{ text: "Spare wertvolle Zeit" }]);
+    expect(sections[1].item.link).toBe("/marktwertrechner/");
+    // input not mutated
+    expect(input.data[0].sections[1].item.text).toBe("Hier geht's");
   });
 
-  it("is a no-op for pages without the hidden id and tolerates missing data", () => {
-    const page = { data: [{ slug: "/x", sections: [{ item: { id: "a" } }] }] };
-    expect(filterHiddenSections(page).data[0].sections).toHaveLength(1);
-    expect(filterHiddenSections({ data: undefined }).data).toBeUndefined();
+  it("is a no-op without the target id and tolerates missing data", () => {
+    const page = { data: [{ slug: "/x", sections: [{ item: { id: "a", text: "t" } }] }] };
+    expect(removeCtaFromSections(page).data[0].sections[0].item.text).toBe("t");
+    expect(removeCtaFromSections({ data: undefined }).data).toBeUndefined();
   });
 
-  it("hides exactly the Directus id from the request", () => {
-    expect([...HIDDEN_SECTION_IDS]).toEqual([HIDDEN]);
+  it("targets exactly the Directus id from the request", () => {
+    expect([...CTA_OFF_SECTION_IDS]).toEqual([CTA]);
   });
 });

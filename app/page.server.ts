@@ -165,26 +165,28 @@ async function loadPagesFromCms() {
 
   //console.log("pages", JSON.stringify(pages, null, 2));
 
-  return { pages: filterHiddenSections(pages), settings };
+  return { pages: removeCtaFromSections(pages), settings };
 }
 
-// Directus-Block-IDs, die nicht gerendert werden.
-// d8d06710…: Teaser "Berechne jetzt den Marktwert deiner Immobilie." → Link
-// /marktwertrechner/ ist 404. Entfernt auf Wunsch Renato, 2026-11-30.
-export const HIDDEN_SECTION_IDS = new Set([
+// CTA-Block (Teaser + Button → /marktwertrechner/ ist 404) ausblenden.
+// Nur der CTA: ContentFeature rendert die Schaltfläche nur bei gesetztem
+// `text` (renderActionButton, Desktop + Mobile). Der übrige Abschnitt bleibt.
+// Entfernt auf Wunsch Renato, 2026-11-30.
+export const CTA_OFF_SECTION_IDS = new Set([
   "d8d06710-36cd-46d6-8a4b-ec36e813d677",
 ]);
 
-export function filterHiddenSections<T extends { data?: any[] | null }>(
+export function removeCtaFromSections<T extends { data?: any[] | null }>(
   pages: T
 ): T {
   return {
     ...pages,
     data: pages.data?.map((page) => ({
       ...page,
-      sections: page.sections?.filter(
-        (section: { item?: { id?: string } }) =>
-          !HIDDEN_SECTION_IDS.has(section.item?.id ?? "")
+      sections: page.sections?.map((section: { item?: any }) =>
+        CTA_OFF_SECTION_IDS.has(section.item?.id)
+          ? { ...section, item: { ...section.item, text: undefined } }
+          : section
       ),
     })),
   };
