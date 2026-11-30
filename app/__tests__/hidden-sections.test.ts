@@ -23,9 +23,10 @@ describe("removeCtaFromSections", () => {
     const sections = out.data[0].sections;
     expect(sections).toHaveLength(2);
     expect(sections[0].item.text).toBe("x");
-    expect(sections[1].item.text).toBeUndefined();
+    expect(sections[1].item.text).toBeNull();
+    expect(sections[1].item.link).toBeNull();
+    expect(sections[1].item.teaser).toBeNull();
     expect(sections[1].item.contentList).toEqual([{ text: "Spare wertvolle Zeit" }]);
-    expect(sections[1].item.link).toBe("/marktwertrechner/");
     // input not mutated
     expect(input.data[0].sections[1].item.text).toBe("Hier geht's");
   });

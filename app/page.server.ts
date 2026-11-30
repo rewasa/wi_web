@@ -185,7 +185,10 @@ export function removeCtaFromSections<T extends { data?: any[] | null }>(
       ...page,
       sections: page.sections?.map((section: { item?: any }) =>
         CTA_OFF_SECTION_IDS.has(section.item?.id)
-          ? { ...section, item: { ...section.item, text: undefined } }
+          ? {
+              ...section,
+              item: { ...section.item, text: null, link: null, teaser: null },
+            }
           : section
       ),
     })),
